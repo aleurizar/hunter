@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hunter Leads</title>
+  <title>Leads Explorer</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -17,6 +17,8 @@
       --text-muted: #7070a0;
       --danger: #ff4747;
       --success: #47ffb4;
+      --hunter: #ff6b35;
+      --apollo: #9b72cf;
       --radius: 10px;
     }
 
@@ -30,717 +32,676 @@
       overflow-x: hidden;
     }
 
-    /* ── BACKGROUND GRID ── */
     body::before {
       content: '';
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(232,255,71,.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(232,255,71,.03) 1px, transparent 1px);
+        linear-gradient(rgba(232,255,71,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,71,.025) 1px, transparent 1px);
       background-size: 40px 40px;
       pointer-events: none;
       z-index: 0;
     }
 
-    /* ── LAYOUT ── */
-    #app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+    #app { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 40px 24px; }
 
     /* ── HEADER ── */
     header {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      margin-bottom: 48px;
+      margin-bottom: 32px;
       padding-bottom: 24px;
       border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 16px;
     }
     .logo-block h1 {
       font-family: 'Syne', sans-serif;
-      font-size: 2.4rem;
+      font-size: 2.2rem;
       font-weight: 800;
       letter-spacing: -1px;
-      line-height: 1;
     }
     .logo-block h1 span { color: var(--accent); }
-    .logo-block p {
-      color: var(--text-muted);
-      font-size: .75rem;
-      margin-top: 6px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .api-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: .7rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: .1em;
-    }
-    .status-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--text-muted);
-      transition: background .3s;
-    }
-    .status-dot.connected { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .status-dot.error { background: var(--danger); }
+    .logo-block p { color: var(--text-muted); font-size: .7rem; margin-top: 6px; letter-spacing: .1em; text-transform: uppercase; }
 
-    /* ── API KEY PANEL ── */
-    .key-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      margin-bottom: 28px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
+    .source-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 6px 14px; font-size: .72rem;
+      transition: border-color .3s;
     }
-    .key-panel label {
-      font-size: .7rem;
-      text-transform: uppercase;
-      letter-spacing: .1em;
-      color: var(--text-muted);
-      white-space: nowrap;
+    .stat-pill.connected { border-color: var(--success); }
+    .stat-pill .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); transition: all .3s; }
+    .hunter-pill .sdot.on { background: var(--hunter); box-shadow: 0 0 6px var(--hunter); }
+    .apollo-pill .sdot.on  { background: var(--apollo);  box-shadow: 0 0 6px var(--apollo); }
+    .stat-pill .cnt { color: var(--accent); font-weight: 500; }
+
+    /* ── KEYS GRID ── */
+    .keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    @media(max-width:640px){ .keys-grid { grid-template-columns: 1fr; } }
+
+    .key-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px 20px;
+      display: flex; flex-direction: column; gap: 10px;
     }
-    .key-panel input {
-      flex: 1;
-      min-width: 200px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px 14px;
-      color: var(--text);
-      font-family: 'DM Mono', monospace;
-      font-size: .82rem;
-      outline: none;
+    .key-card.hunter-card { border-top: 2px solid var(--hunter); }
+    .key-card.apollo-card  { border-top: 2px solid var(--apollo); }
+
+    .card-label {
+      display: flex; align-items: center; gap: 7px;
+      font-family: 'Syne', sans-serif; font-size: .82rem; font-weight: 700;
+    }
+    .cdot { width: 7px; height: 7px; border-radius: 50%; }
+    .h-dot { background: var(--hunter); }
+    .a-dot { background: var(--apollo); }
+
+    .key-row { display: flex; gap: 8px; }
+    .key-row input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 9px 12px; color: var(--text);
+      font-family: 'DM Mono', monospace; font-size: .78rem; outline: none;
       transition: border-color .2s;
     }
-    .key-panel input:focus { border-color: var(--accent); }
-    .key-panel input::placeholder { color: var(--text-muted); }
+    .key-row input:focus { border-color: var(--accent); }
+    .key-row input::placeholder { color: var(--text-muted); }
+
+    .key-status { font-size: .65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; min-height: 14px; }
+    .key-status.ok  { color: var(--success); }
+    .key-status.err { color: var(--danger); }
 
     /* ── BUTTONS ── */
     .btn {
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      font-size: .8rem;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      border: none;
-      border-radius: 6px;
-      padding: 10px 20px;
-      cursor: pointer;
-      transition: all .15s;
-      white-space: nowrap;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .76rem;
+      letter-spacing: .06em; text-transform: uppercase;
+      border: none; border-radius: 6px; padding: 9px 18px;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
     }
-    .btn-primary {
-      background: var(--accent);
-      color: #0a0a0f;
-    }
+    .btn-primary { background: var(--accent); color: #0a0a0f; }
     .btn-primary:hover { background: #d4eb30; transform: translateY(-1px); }
-    .btn-primary:active { transform: translateY(0); }
-    .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
+    .btn-primary:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
     .btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
-    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-sm { padding: 7px 13px; font-size: .7rem; }
 
     /* ── FILTER PANEL ── */
     .filter-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      margin-bottom: 28px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px; margin-bottom: 20px;
     }
-    .filter-panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
+    .filter-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
     }
-    .filter-panel-header h2 {
-      font-family: 'Syne', sans-serif;
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: -.02em;
-    }
-    .filter-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-group label {
-      font-size: .65rem;
-      text-transform: uppercase;
-      letter-spacing: .1em;
-      color: var(--text-muted);
-    }
-    .field-group input, .field-group select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 9px 12px;
-      color: var(--text);
-      font-family: 'DM Mono', monospace;
-      font-size: .78rem;
-      outline: none;
-      transition: border-color .2s;
-      width: 100%;
-    }
-    .field-group input:focus, .field-group select:focus { border-color: var(--accent2); }
-    .field-group select option { background: var(--surface2); }
+    .filter-header h2 { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 700; }
+    .filter-header-right { display: flex; gap: 8px; align-items: center; }
 
-    .filter-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .results-count {
-      margin-left: auto;
-      font-size: .72rem;
-      color: var(--text-muted);
+    .source-toggle { display: flex; gap: 6px; }
+    .tog {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-muted);
+      font-family: 'DM Mono', monospace; font-size: .68rem; cursor: pointer; transition: all .15s;
     }
-    .results-count span { color: var(--accent); font-weight: 500; }
+    .tog .cdot { width: 6px; height: 6px; }
+    .tog.active.ht { border-color: var(--hunter); color: var(--hunter); background: rgba(255,107,53,.08); }
+    .tog.active.at { border-color: var(--apollo);  color: var(--apollo);  background: rgba(155,114,207,.1); }
+
+    .filter-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .fg { display: flex; flex-direction: column; gap: 5px; }
+    .fg label { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); }
+    .fg input, .fg select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 11px; color: var(--text); font-family: 'DM Mono', monospace;
+      font-size: .76rem; outline: none; transition: border-color .2s; width: 100%;
+    }
+    .fg input:focus, .fg select:focus { border-color: var(--accent2); }
+    .fg select option { background: var(--surface2); }
+
+    .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .results-info { margin-left: auto; font-size: .7rem; color: var(--text-muted); display: flex; gap: 14px; }
+    .results-info span { color: var(--accent); }
 
     /* ── TABLE ── */
     .table-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; overflow-x: auto;
     }
-    .table-wrap table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .78rem;
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: .76rem; }
+    thead { background: var(--surface2); border-bottom: 1px solid var(--border); }
+    th {
+      padding: 11px 14px; text-align: left;
+      font-family: 'Syne', sans-serif; font-size: .62rem; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap;
     }
-    .table-wrap thead {
-      background: var(--surface2);
-      border-bottom: 1px solid var(--border);
-    }
-    .table-wrap th {
-      padding: 12px 16px;
-      text-align: left;
-      font-family: 'Syne', sans-serif;
-      font-size: .65rem;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-    .table-wrap tbody tr {
-      border-bottom: 1px solid var(--border);
-      transition: background .15s;
-      cursor: pointer;
-    }
-    .table-wrap tbody tr:last-child { border-bottom: none; }
-    .table-wrap tbody tr:hover { background: var(--surface2); }
-    .table-wrap td {
-      padding: 13px 16px;
-      vertical-align: middle;
-      max-width: 200px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .td-name { font-weight: 500; color: var(--text); }
-    .td-email { color: var(--accent2); font-size: .73rem; }
-    .td-company { color: var(--text-muted); }
-    .td-position { color: var(--text-muted); font-size: .73rem; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    td { padding: 12px 14px; vertical-align: middle; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .t-email { color: var(--accent2); font-size: .71rem; }
+    .t-muted { color: var(--text-muted); }
+    .t-name  { font-weight: 500; }
 
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: .65rem;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: .06em;
+    /* source badge */
+    .src-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 12px;
+      font-size: .62rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
     }
-    .badge-valid { background: rgba(71,255,180,.12); color: var(--success); }
-    .badge-invalid { background: rgba(255,71,71,.12); color: var(--danger); }
-    .badge-unknown { background: rgba(112,112,160,.12); color: var(--text-muted); }
+    .src-badge .bdot { width: 5px; height: 5px; border-radius: 50%; }
+    .sb-h { background: rgba(255,107,53,.12); color: var(--hunter); }
+    .sb-a { background: rgba(155,114,207,.14); color: #b89fe0; }
 
-    /* ── EMPTY / LOADING / ERROR ── */
-    .state-block {
-      text-align: center;
-      padding: 64px 24px;
-      color: var(--text-muted);
-    }
-    .state-block .icon {
-      font-size: 2.5rem;
-      margin-bottom: 16px;
-      display: block;
-      opacity: .4;
-    }
-    .state-block h3 {
-      font-family: 'Syne', sans-serif;
-      font-size: 1.1rem;
-      color: var(--text);
-      margin-bottom: 8px;
-    }
-    .state-block p { font-size: .8rem; line-height: 1.6; }
+    /* status badge */
+    .stbadge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: .62rem; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+    .stb-ok  { background: rgba(71,255,180,.1); color: var(--success); }
+    .stb-bad { background: rgba(255,71,71,.1);  color: var(--danger); }
+    .stb-unk { background: rgba(112,112,160,.1); color: var(--text-muted); }
 
-    /* loading spinner */
-    .spinner {
-      width: 28px; height: 28px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin .7s linear infinite;
-      margin: 0 auto 16px;
-    }
+    /* ── STATES ── */
+    .state-block { text-align: center; padding: 64px 24px; color: var(--text-muted); }
+    .state-block .ico { font-size: 2.5rem; margin-bottom: 16px; display: block; opacity: .4; }
+    .state-block h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
+    .state-block p { font-size: .78rem; line-height: 1.7; }
+    .spinner { width: 26px; height: 26px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 16px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ── MODAL ── */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,.7);
-      backdrop-filter: blur(4px);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: min(520px, 94vw);
-      max-height: 85vh;
-      overflow-y: auto;
-      padding: 32px;
-      animation: slideUp .2s ease;
-    }
-    @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 28px;
-    }
-    .modal-header h2 {
-      font-family: 'Syne', sans-serif;
-      font-size: 1.3rem;
-      font-weight: 800;
-    }
-    .modal-close {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.4rem;
-      cursor: pointer;
-      line-height: 1;
-      padding: 0;
-    }
-    .modal-close:hover { color: var(--text); }
-    .detail-row {
-      display: flex;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: .8rem;
-    }
-    .detail-row:last-child { border-bottom: none; }
-    .detail-label {
-      width: 120px;
-      flex-shrink: 0;
-      color: var(--text-muted);
-      font-size: .68rem;
-      text-transform: uppercase;
-      letter-spacing: .08em;
-      padding-top: 1px;
-    }
-    .detail-value { color: var(--text); word-break: break-all; }
-    .detail-value.accent { color: var(--accent2); }
-    .detail-value.muted { color: var(--text-muted); font-style: italic; }
-
     /* ── PAGINATION ── */
-    .pagination {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 24px;
-      font-size: .78rem;
-    }
-    .pagination .page-info { color: var(--text-muted); padding: 0 12px; }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; }
+    .page-info { color: var(--text-muted); font-size: .74rem; padding: 0 10px; }
+
+    /* ── MODAL ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: min(540px,95vw); max-height: 88vh; overflow-y: auto; padding: 28px 32px; animation: slideUp .18s ease; }
+    @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .modal-hdr h2 { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; line-height: 1; }
+    .modal-close:hover { color: var(--text); }
+    .modal-src { margin-bottom: 20px; }
+    .drow { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: .78rem; }
+    .drow:last-child { border-bottom: none; }
+    .dlabel { width: 130px; flex-shrink: 0; color: var(--text-muted); font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; padding-top: 1px; }
+    .dval { color: var(--text); word-break: break-all; }
+    .dval.ac { color: var(--accent2); }
+    .dval.mt { color: var(--text-muted); font-style: italic; }
 
     /* ── TOAST ── */
-    #toast {
-      position: fixed;
-      bottom: 28px;
-      right: 28px;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 20px;
-      font-size: .78rem;
-      max-width: 300px;
-      transform: translateY(80px);
-      opacity: 0;
-      transition: all .3s;
-      z-index: 200;
-    }
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 18px; font-size: .76rem; max-width: 300px; transform: translateY(70px); opacity: 0; transition: all .25s; z-index: 200; }
     #toast.show { transform: translateY(0); opacity: 1; }
-    #toast.toast-error { border-color: var(--danger); color: var(--danger); }
-    #toast.toast-ok { border-color: var(--success); color: var(--success); }
-
-    @media (max-width: 600px) {
-      header { flex-direction: column; align-items: flex-start; gap: 16px; }
-      .logo-block h1 { font-size: 1.8rem; }
-      .filter-grid { grid-template-columns: 1fr 1fr; }
-    }
+    #toast.t-error { border-color: var(--danger); color: var(--danger); }
+    #toast.t-ok    { border-color: var(--success); color: var(--success); }
+    #toast.t-info  { border-color: var(--accent2); color: var(--accent2); }
   </style>
 </head>
 <body>
 <div id="app">
 
-  <!-- HEADER -->
   <header>
     <div class="logo-block">
-      <h1>Hunter<span>.</span>Leads</h1>
-      <p>API Explorer · v2</p>
+      <h1>Leads<span>.</span>Explorer</h1>
+      <p>Hunter · Apollo — vista unificada</p>
     </div>
-    <div class="api-badge">
-      <div class="status-dot" id="statusDot"></div>
-      <span id="statusLabel">Sin conectar</span>
+    <div class="source-stats">
+      <div class="stat-pill hunter-pill" id="pillH">
+        <div class="sdot" id="dotH"></div>
+        <span>Hunter</span>
+        <span class="cnt" id="cntH">—</span>
+      </div>
+      <div class="stat-pill apollo-pill" id="pillA">
+        <div class="sdot" id="dotA"></div>
+        <span>Apollo</span>
+        <span class="cnt" id="cntA">—</span>
+      </div>
     </div>
   </header>
 
-  <!-- API KEY -->
-  <div class="key-panel">
-    <label>API Key</label>
-    <input type="password" id="apiKey" placeholder="••••••••••••••••••••••••••••••" autocomplete="off" />
-    <button class="btn btn-primary" id="connectBtn" onclick="connect()">Conectar</button>
+  <!-- API KEYS -->
+  <div class="keys-grid">
+    <div class="key-card hunter-card">
+      <div class="card-label"><div class="cdot h-dot"></div> Hunter.io</div>
+      <div class="key-row">
+        <input type="password" id="keyH" placeholder="API key de Hunter.io" autocomplete="off" />
+        <button class="btn btn-primary btn-sm" onclick="connectSrc('hunter')">Conectar</button>
+      </div>
+      <div class="key-status" id="stH"></div>
+    </div>
+    <div class="key-card apollo-card">
+      <div class="card-label"><div class="cdot a-dot"></div> Apollo.io</div>
+      <div class="key-row">
+        <input type="password" id="keyA" placeholder="API key de Apollo.io" autocomplete="off" />
+        <button class="btn btn-primary btn-sm" onclick="connectSrc('apollo')">Conectar</button>
+      </div>
+      <div class="key-status" id="stA"></div>
+    </div>
   </div>
 
   <!-- FILTERS -->
   <div class="filter-panel">
-    <div class="filter-panel-header">
+    <div class="filter-header">
       <h2>Filtros</h2>
-      <button class="btn btn-ghost" onclick="clearFilters()" style="font-size:.7rem;padding:6px 14px;">Limpiar</button>
+      <div class="filter-header-right">
+        <div class="source-toggle">
+          <button class="tog ht active" id="togH" onclick="toggleSrc('hunter')">
+            <div class="cdot h-dot"></div> Hunter
+          </button>
+          <button class="tog at active" id="togA" onclick="toggleSrc('apollo')">
+            <div class="cdot a-dot"></div> Apollo
+          </button>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Limpiar</button>
+      </div>
     </div>
     <div class="filter-grid">
-      <div class="field-group">
-        <label>Email</label>
-        <input type="text" id="f-email" placeholder="cualquier email" />
-      </div>
-      <div class="field-group">
-        <label>Nombre</label>
-        <input type="text" id="f-first_name" placeholder="nombre" />
-      </div>
-      <div class="field-group">
-        <label>Apellido</label>
-        <input type="text" id="f-last_name" placeholder="apellido" />
-      </div>
-      <div class="field-group">
-        <label>Empresa</label>
-        <input type="text" id="f-company" placeholder="nombre empresa" />
-      </div>
-      <div class="field-group">
-        <label>Cargo</label>
-        <input type="text" id="f-position" placeholder="CEO, CMO..." />
-      </div>
-      <div class="field-group">
-        <label>Dominio</label>
-        <input type="text" id="f-website" placeholder="empresa.com" />
-      </div>
-      <div class="field-group">
-        <label>País (ISO)</label>
-        <input type="text" id="f-country_code" placeholder="AR, US, BR..." maxlength="2" style="text-transform:uppercase" />
-      </div>
-      <div class="field-group">
-        <label>Industria</label>
-        <input type="text" id="f-industry" placeholder="Technology..." />
-      </div>
-      <div class="field-group">
-        <label>Límite</label>
-        <select id="f-limit">
-          <option value="20">20</option>
+      <div class="fg"><label>Búsqueda</label><input id="fq" placeholder="nombre, empresa…" /></div>
+      <div class="fg"><label>Email</label><input id="fe" placeholder="email@empresa.com" /></div>
+      <div class="fg"><label>Nombre</label><input id="ffn" placeholder="nombre" /></div>
+      <div class="fg"><label>Apellido</label><input id="fln" placeholder="apellido" /></div>
+      <div class="fg"><label>Empresa</label><input id="fco" placeholder="empresa" /></div>
+      <div class="fg"><label>Cargo</label><input id="fpo" placeholder="CEO, CMO…" /></div>
+      <div class="fg"><label>Dominio</label><input id="fwb" placeholder="empresa.com" /></div>
+      <div class="fg"><label>País (ISO)</label><input id="fcc" placeholder="AR, US, BR…" maxlength="2" /></div>
+      <div class="fg">
+        <label>Límite / fuente</label>
+        <select id="flim">
+          <option value="25">25</option>
           <option value="50">50</option>
-          <option value="100">100</option>
-          <option value="200">200</option>
-          <option value="500">500</option>
+          <option value="100" selected>100</option>
         </select>
       </div>
     </div>
     <div class="filter-actions">
-      <button class="btn btn-primary" id="searchBtn" onclick="fetchLeads(0)" disabled>Buscar leads</button>
-      <div class="results-count" id="resultsCount" style="display:none">
-        Mostrando <span id="countShowing">0</span> de <span id="countTotal">0</span> leads
+      <button class="btn btn-primary" id="btnSearch" onclick="fetchAll()" disabled>Buscar leads</button>
+      <div class="results-info" id="resInfo" style="display:none">
+        Total <span id="ctTotal">0</span>
+        · Hunter <span id="ctH">0</span>
+        · Apollo <span id="ctA">0</span>
       </div>
     </div>
   </div>
 
   <!-- TABLE -->
-  <div class="table-wrap" id="tableWrap">
+  <div class="table-wrap" id="tWrap">
     <div class="state-block">
-      <span class="icon">🔑</span>
-      <h3>Ingresá tu API key</h3>
-      <p>Conectate con tu cuenta de Hunter.io<br>para empezar a explorar tus leads.</p>
+      <span class="ico">🔑</span>
+      <h3>Conectá al menos una fuente</h3>
+      <p>Ingresá tu API key de Hunter.io, Apollo.io, o ambas<br>para ver tus leads unificados.</p>
     </div>
   </div>
 
-  <!-- PAGINATION -->
-  <div class="pagination" id="pagination" style="display:none">
-    <button class="btn btn-ghost" id="prevBtn" onclick="changePage(-1)">← Anterior</button>
-    <span class="page-info" id="pageInfo"></span>
-    <button class="btn btn-ghost" id="nextBtn" onclick="changePage(1)">Siguiente →</button>
+  <div class="pagination" id="pag" style="display:none">
+    <button class="btn btn-ghost btn-sm" id="prevBtn" onclick="changePg(-1)">← Anterior</button>
+    <span class="page-info" id="pgInfo"></span>
+    <button class="btn btn-ghost btn-sm" id="nextBtn" onclick="changePg(1)">Siguiente →</button>
   </div>
 
 </div>
 
-<!-- LEAD MODAL -->
+<!-- MODAL -->
 <div class="modal-overlay" id="modal" onclick="closeModal(event)">
   <div class="modal">
-    <div class="modal-header">
-      <h2 id="modalName">Lead</h2>
+    <div class="modal-hdr">
+      <h2 id="mName"></h2>
       <button class="modal-close" onclick="closeModal()">×</button>
     </div>
-    <div id="modalBody"></div>
+    <div class="modal-src" id="mSrc"></div>
+    <div id="mBody"></div>
   </div>
 </div>
 
-<!-- TOAST -->
 <div id="toast"></div>
 
 <script>
-  let currentOffset = 0;
-  let totalLeads = 0;
-  let apiKey = '';
-  let lastLeads = [];
+// ── STATE ─────────────────────────────────
+const S = {
+  keys: { hunter: '', apollo: '' },
+  ok:   { hunter: false, apollo: false },
+  show: { hunter: true,  apollo: true  },
+  leads: [],   // normalized
+  page: 0,
+  pageSize: 50,
+};
 
-  // ── CONNECT ──
-  async function connect() {
-    const key = document.getElementById('apiKey').value.trim();
-    if (!key) return showToast('Ingresá tu API key', 'error');
-    apiKey = key;
-    setStatus('connecting');
-    try {
-      const res = await hunterGet('leads', { limit: 1 });
-      setStatus('connected');
-      document.getElementById('searchBtn').disabled = false;
-      showToast('Conectado exitosamente ✓', 'ok');
-      fetchLeads(0);
-    } catch(e) {
-      apiKey = '';
-      setStatus('error');
-      showToast(e.message || 'API key inválida', 'error');
+// ── NORMALIZED SCHEMA ─────────────────────
+// { source, id, first_name, last_name, email, company,
+//   position, website, country_code, linkedin_url, phone,
+//   email_status, notes, created_at, raw }
+
+function fromHunter(l) {
+  return {
+    source:       'hunter',
+    id:           l.id,
+    first_name:   l.first_name  || '',
+    last_name:    l.last_name   || '',
+    email:        l.email       || '',
+    company:      l.company     || '',
+    position:     l.position    || '',
+    website:      l.website     || '',
+    country_code: l.country_code|| '',
+    linkedin_url: l.linkedin_url|| '',
+    phone:        l.phone_number|| '',
+    email_status: l.verification?.status || '',
+    notes:        l.notes       || '',
+    created_at:   l.created_at  || '',
+    raw: l,
+  };
+}
+
+function fromApollo(c) {
+  // email_status values: 'verified','unverified','bounced','spam','do_not_email'
+  const phone   = c.phone_numbers?.find(p => p.sanitized_number)?.sanitized_number || '';
+  const website = c.account?.domain || '';
+  return {
+    source:       'apollo',
+    id:           c.id,
+    first_name:   c.first_name        || '',
+    last_name:    c.last_name         || '',
+    email:        c.email             || '',
+    company:      c.organization_name || c.account?.name || '',
+    position:     c.title             || '',
+    website,
+    country_code: '',   // Apollo stores full address, not ISO code
+    linkedin_url: c.linkedin_url || '',
+    phone,
+    email_status: c.email_status || '',
+    notes:        '',
+    created_at:   c.created_at   || '',
+    raw: c,
+  };
+}
+
+// ── CONNECT ───────────────────────────────
+async function connectSrc(src) {
+  const key = document.getElementById(src === 'hunter' ? 'keyH' : 'keyA').value.trim();
+  if (!key) return toast('Ingresá la API key', 'error');
+  setSt(src, 'connecting');
+  try {
+    if (src === 'hunter') {
+      const r = await fetch(`https://api.hunter.io/v2/leads?api_key=${key}&limit=1`);
+      const j = await r.json();
+      if (!r.ok || j.errors) throw new Error(j.errors?.[0]?.details || `Error ${r.status}`);
+    } else {
+      const r = await fetch('https://api.apollo.io/api/v1/contacts/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key },
+        body: JSON.stringify({ per_page: 1, page: 1 }),
+      });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error);
+      if (!r.ok && r.status !== 200) throw new Error(`Error ${r.status}`);
     }
+    S.keys[src] = key;
+    S.ok[src]   = true;
+    setSt(src, 'ok');
+    setDot(src, true);
+    document.getElementById(src === 'hunter' ? 'pillH' : 'pillA').classList.add('connected');
+    document.getElementById('btnSearch').disabled = false;
+    toast(`${src === 'hunter' ? 'Hunter' : 'Apollo'} conectado ✓`, 'ok');
+    fetchAll();
+  } catch(e) {
+    S.ok[src] = false;
+    setSt(src, 'error', e.message);
   }
+}
 
-  function setStatus(s) {
-    const dot = document.getElementById('statusDot');
-    const lbl = document.getElementById('statusLabel');
-    dot.className = 'status-dot';
-    if (s === 'connected') { dot.classList.add('connected'); lbl.textContent = 'Conectado'; }
-    else if (s === 'error') { dot.classList.add('error'); lbl.textContent = 'Error'; }
-    else if (s === 'connecting') { lbl.textContent = 'Conectando…'; }
-    else { lbl.textContent = 'Sin conectar'; }
-  }
+function setSt(src, status, msg) {
+  const el = document.getElementById(src === 'hunter' ? 'stH' : 'stA');
+  if (status === 'connecting') { el.textContent = 'Verificando…'; el.className = 'key-status'; }
+  else if (status === 'ok')    { el.textContent = '✓ Conectado';  el.className = 'key-status ok'; }
+  else                         { el.textContent = `✗ ${msg||'Error'}`; el.className = 'key-status err'; }
+}
 
-  // ── API CALL ──
-  async function hunterGet(endpoint, extraParams = {}) {
-    const params = new URLSearchParams({ api_key: apiKey, ...extraParams });
-    const res = await fetch(`https://api.hunter.io/v2/${endpoint}?${params}`);
-    const json = await res.json();
-    if (!res.ok || json.errors) {
-      const msg = json.errors?.[0]?.details || `Error ${res.status}`;
-      throw new Error(msg);
-    }
-    return json;
-  }
+function setDot(src, on) {
+  const dot = document.getElementById(src === 'hunter' ? 'dotH' : 'dotA');
+  on ? dot.classList.add('on') : dot.classList.remove('on');
+}
 
-  // ── BUILD FILTER PARAMS ──
-  function getFilters(offset) {
-    const fields = ['email','first_name','last_name','company','position','website','country_code','industry'];
-    const params = { offset, limit: document.getElementById('f-limit').value };
-    fields.forEach(f => {
-      const v = document.getElementById('f-' + f)?.value.trim();
-      if (v) params[f] = v;
-    });
-    return params;
-  }
+// ── FETCH ALL ─────────────────────────────
+async function fetchAll() {
+  if (!S.ok.hunter && !S.ok.apollo) return toast('Conectá al menos una fuente', 'error');
+  S.page = 0;
+  showLoading();
 
-  // ── FETCH LEADS ──
-  async function fetchLeads(offset) {
-    if (!apiKey) return showToast('Conectate primero', 'error');
-    currentOffset = offset;
-    showLoading();
-    try {
-      const params = getFilters(offset);
-      const data = await hunterGet('leads', params);
-      lastLeads = data.data.leads || [];
-      totalLeads = data.meta.total;
-      renderTable(lastLeads);
-      renderPagination(offset, data.meta.limit || 20, totalLeads);
-      document.getElementById('resultsCount').style.display = 'flex';
-      document.getElementById('countShowing').textContent = lastLeads.length;
-      document.getElementById('countTotal').textContent = totalLeads;
-    } catch(e) {
-      showError(e.message);
-    }
-  }
+  const lim = parseInt(document.getElementById('flim').value);
+  const [hLeads, aLeads] = await Promise.all([
+    (S.ok.hunter && S.show.hunter) ? fetchHunter(lim) : [],
+    (S.ok.apollo && S.show.apollo) ? fetchApollo(lim) : [],
+  ]);
 
-  // ── PAGINATION ──
-  function changePage(dir) {
-    const limit = parseInt(document.getElementById('f-limit').value);
-    const newOffset = currentOffset + dir * limit;
-    if (newOffset < 0 || newOffset >= totalLeads) return;
-    fetchLeads(newOffset);
-  }
+  S.leads = [...hLeads, ...aLeads];
 
-  function renderPagination(offset, limit, total) {
-    const pag = document.getElementById('pagination');
-    if (total <= limit) { pag.style.display = 'none'; return; }
-    pag.style.display = 'flex';
-    const page = Math.floor(offset / limit) + 1;
-    const pages = Math.ceil(total / limit);
-    document.getElementById('pageInfo').textContent = `Página ${page} de ${pages}`;
-    document.getElementById('prevBtn').disabled = offset === 0;
-    document.getElementById('nextBtn').disabled = offset + limit >= total;
-  }
+  document.getElementById('cntH').textContent = hLeads.length || '0';
+  document.getElementById('cntA').textContent = aLeads.length || '0';
 
-  // ── CLEAR ──
-  function clearFilters() {
-    ['email','first_name','last_name','company','position','website','country_code','industry'].forEach(f => {
-      const el = document.getElementById('f-' + f);
-      if (el) el.value = '';
-    });
-    document.getElementById('f-limit').value = '20';
-  }
+  renderTable();
+}
 
-  // ── RENDER TABLE ──
-  function renderTable(leads) {
-    const wrap = document.getElementById('tableWrap');
-    if (!leads.length) {
-      wrap.innerHTML = `
-        <div class="state-block">
-          <span class="icon">🔍</span>
-          <h3>Sin resultados</h3>
-          <p>No se encontraron leads con los filtros actuales.</p>
-        </div>`;
-      return;
-    }
-    wrap.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Nombre</th>
-            <th>Email</th>
-            <th>Empresa</th>
-            <th>Cargo</th>
-            <th>País</th>
-            <th>Verificación</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${leads.map((l, i) => `
-            <tr onclick="openModal(${i})">
-              <td class="td-company" style="font-size:.65rem;color:var(--text-muted)">${l.id}</td>
-              <td class="td-name">${esc(fullName(l)) || '<span style="color:var(--text-muted);font-style:italic">—</span>'}</td>
-              <td class="td-email">${esc(l.email) || '—'}</td>
-              <td class="td-company">${esc(l.company) || '—'}</td>
-              <td class="td-position">${esc(l.position) || '—'}</td>
-              <td class="td-company">${l.country_code || '—'}</td>
-              <td>${verBadge(l.verification?.status)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-  }
-
-  // ── MODAL ──
-  function openModal(idx) {
-    const l = lastLeads[idx];
-    document.getElementById('modalName').textContent = fullName(l) || l.email || `Lead #${l.id}`;
-    document.getElementById('modalBody').innerHTML = [
-      row('Email', l.email, 'accent'),
-      row('Empresa', l.company),
-      row('Cargo', l.position),
-      row('Website', l.website),
-      row('País', l.country_code),
-      row('Industria', l.company_industry),
-      row('Tamaño empresa', l.company_size),
-      row('LinkedIn', l.linkedin_url, 'accent'),
-      row('Twitter', l.twitter ? '@' + l.twitter : null),
-      row('Teléfono', l.phone_number),
-      row('Fuente', l.source),
-      row('Verificación', l.verification?.status),
-      row('Notas', l.notes),
-      row('Creado', l.created_at ? new Date(l.created_at).toLocaleDateString('es-AR') : null),
-    ].join('');
-    document.getElementById('modal').classList.add('open');
-  }
-
-  function row(label, val, cls) {
-    const v = val ? `<span class="detail-value ${cls||''}">${esc(val)}</span>`
-                  : `<span class="detail-value muted">—</span>`;
-    return `<div class="detail-row"><span class="detail-label">${label}</span>${v}</div>`;
-  }
-
-  function closeModal(e) {
-    if (!e || e.target === document.getElementById('modal')) {
-      document.getElementById('modal').classList.remove('open');
-    }
-  }
-
-  // ── HELPERS ──
-  function fullName(l) {
-    return [l.first_name, l.last_name].filter(Boolean).join(' ');
-  }
-  function esc(s) {
-    if (!s) return '';
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-  function verBadge(status) {
-    if (!status) return '<span class="badge badge-unknown">—</span>';
-    const cls = status === 'deliverable' || status === 'valid' ? 'badge-valid'
-              : status === 'invalid' || status === 'undeliverable' ? 'badge-invalid'
-              : 'badge-unknown';
-    return `<span class="badge ${cls}">${status}</span>`;
-  }
-
-  function showLoading() {
-    document.getElementById('tableWrap').innerHTML = `
-      <div class="state-block">
-        <div class="spinner"></div>
-        <p>Obteniendo leads…</p>
-      </div>`;
-    document.getElementById('pagination').style.display = 'none';
-    document.getElementById('resultsCount').style.display = 'none';
-  }
-
-  function showError(msg) {
-    document.getElementById('tableWrap').innerHTML = `
-      <div class="state-block">
-        <span class="icon" style="opacity:1">⚠️</span>
-        <h3>Error al obtener datos</h3>
-        <p>${esc(msg)}</p>
-      </div>`;
-  }
-
-  function showToast(msg, type) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.className = `show toast-${type}`;
-    setTimeout(() => t.className = '', 3000);
-  }
-
-  // Enter en API key → conectar
-  document.getElementById('apiKey').addEventListener('keydown', e => {
-    if (e.key === 'Enter') connect();
+async function fetchHunter(lim) {
+  const p = new URLSearchParams({ api_key: S.keys.hunter, limit: lim, offset: 0 });
+  const fmap = { email: 'fe', first_name: 'ffn', last_name: 'fln',
+                 company: 'fco', position: 'fpo', website: 'fwb', country_code: 'fcc' };
+  Object.entries(fmap).forEach(([k, id]) => {
+    const v = document.getElementById(id).value.trim();
+    if (v) p.set(k, v);
   });
+  const q = document.getElementById('fq').value.trim();
+  if (q) p.set('query', q);
+
+  try {
+    const r = await fetch(`https://api.hunter.io/v2/leads?${p}`);
+    const j = await r.json();
+    if (!r.ok || j.errors) throw new Error(j.errors?.[0]?.details || `Error ${r.status}`);
+    return (j.data?.leads || []).map(fromHunter);
+  } catch(e) { toast(`Hunter: ${e.message}`, 'error'); return []; }
+}
+
+async function fetchApollo(lim) {
+  // Apollo /contacts/search → busca en tus contactos guardados
+  // Filtros soportados: q_keywords, per_page, page
+  const body = { per_page: lim, page: 1, sort_by_field: 'contact_created_at', sort_ascending: false };
+
+  // Construimos q_keywords con lo que tengamos
+  const parts = [
+    document.getElementById('fq').value.trim(),
+    document.getElementById('ffn').value.trim(),
+    document.getElementById('fln').value.trim(),
+    document.getElementById('fco').value.trim(),
+    document.getElementById('fpo').value.trim(),
+  ].filter(Boolean);
+  if (parts.length) body.q_keywords = parts.join(' ');
+
+  // email filter
+  const em = document.getElementById('fe').value.trim();
+  if (em) body.q_keywords = (body.q_keywords ? body.q_keywords + ' ' : '') + em;
+
+  try {
+    const r = await fetch('https://api.apollo.io/api/v1/contacts/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': S.keys.apollo },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    return (j.contacts || []).map(fromApollo);
+  } catch(e) { toast(`Apollo: ${e.message}`, 'error'); return []; }
+}
+
+// ── RENDER TABLE ──────────────────────────
+function renderTable() {
+  const leads = S.leads;
+  const wrap  = document.getElementById('tWrap');
+
+  if (!leads.length) {
+    wrap.innerHTML = `<div class="state-block"><span class="ico">🔍</span><h3>Sin resultados</h3><p>No se encontraron leads con los filtros actuales.</p></div>`;
+    document.getElementById('pag').style.display = 'none';
+    document.getElementById('resInfo').style.display = 'none';
+    return;
+  }
+
+  const total = leads.length;
+  const start = S.page * S.pageSize;
+  const end   = Math.min(start + S.pageSize, total);
+  const slice = leads.slice(start, end);
+
+  document.getElementById('resInfo').style.display  = 'flex';
+  document.getElementById('ctTotal').textContent = total;
+  document.getElementById('ctH').textContent = leads.filter(l => l.source === 'hunter').length;
+  document.getElementById('ctA').textContent = leads.filter(l => l.source === 'apollo').length;
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Fuente</th><th>Nombre</th><th>Email</th>
+        <th>Empresa</th><th>Cargo</th><th>Teléfono</th><th>Email status</th>
+      </tr></thead>
+      <tbody>
+        ${slice.map((l, i) => `
+          <tr onclick="openModal(${start + i})">
+            <td>${srcBadge(l.source)}</td>
+            <td class="t-name">${esc(name(l)) || dash()}</td>
+            <td class="t-email">${esc(l.email) || '—'}</td>
+            <td class="t-muted">${esc(l.company) || '—'}</td>
+            <td class="t-muted" style="font-size:.71rem">${esc(l.position) || '—'}</td>
+            <td class="t-muted" style="font-size:.71rem">${esc(l.phone) || '—'}</td>
+            <td>${stBadge(l.email_status)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  renderPag(total, start, end);
+}
+
+function renderPag(total, start, end) {
+  const pag   = document.getElementById('pag');
+  if (total <= S.pageSize) { pag.style.display = 'none'; return; }
+  pag.style.display = 'flex';
+  const pages = Math.ceil(total / S.pageSize);
+  document.getElementById('pgInfo').textContent = `${start+1}–${end} de ${total}`;
+  document.getElementById('prevBtn').disabled = S.page === 0;
+  document.getElementById('nextBtn').disabled = end >= total;
+}
+
+function changePg(d) {
+  const pages = Math.ceil(S.leads.length / S.pageSize);
+  const next  = S.page + d;
+  if (next < 0 || next >= pages) return;
+  S.page = next;
+  renderTable();
+}
+
+// ── MODAL ─────────────────────────────────
+function openModal(idx) {
+  const l = S.leads[idx];
+  document.getElementById('mName').textContent = name(l) || l.email || `Lead #${l.id}`;
+  document.getElementById('mSrc').innerHTML    = srcBadge(l.source);
+  document.getElementById('mBody').innerHTML   = buildDetail(l);
+  document.getElementById('modal').classList.add('open');
+}
+
+function buildDetail(l) {
+  const rows = [
+    ['Email',       l.email,        'ac'],
+    ['Empresa',     l.company],
+    ['Cargo',       l.position],
+    ['Web / Dominio', l.website],
+    ['País',        l.country_code],
+    ['LinkedIn',    l.linkedin_url, 'ac'],
+    ['Teléfono',    l.phone],
+    ['Email status', l.email_status],
+  ];
+
+  // Filas extra según fuente
+  if (l.source === 'hunter') {
+    rows.push(['Notas', l.notes]);
+  }
+  if (l.source === 'apollo' && l.raw) {
+    const r = l.raw;
+    if (r.headline) rows.push(['Headline', r.headline]);
+    if (r.present_raw_address) rows.push(['Dirección', r.present_raw_address]);
+    // múltiples teléfonos
+    if (r.phone_numbers?.length > 1) {
+      r.phone_numbers.forEach((p, i) => {
+        rows.push([`Tel. ${i+1} (${p.type || '?'})`, p.sanitized_number]);
+      });
+    }
+  }
+
+  rows.push(['Creado', l.created_at ? new Date(l.created_at).toLocaleDateString('es-AR') : '']);
+
+  return rows.map(([lbl, val, cls]) => {
+    const v = val
+      ? `<span class="dval ${cls||''}">${esc(val)}</span>`
+      : `<span class="dval mt">—</span>`;
+    return `<div class="drow"><span class="dlabel">${lbl}</span>${v}</div>`;
+  }).join('');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+// ── TOGGLES ───────────────────────────────
+function toggleSrc(src) {
+  S.show[src] ^= true;
+  const btn = document.getElementById(src === 'hunter' ? 'togH' : 'togA');
+  btn.classList.toggle('active');
+  if (S.ok.hunter || S.ok.apollo) fetchAll();
+}
+
+function clearFilters() {
+  ['fq','fe','ffn','fln','fco','fpo','fwb','fcc'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('flim').value = '100';
+}
+
+// ── HELPERS ───────────────────────────────
+function name(l) { return [l.first_name, l.last_name].filter(Boolean).join(' '); }
+function dash()  { return '<span style="color:var(--text-muted)">—</span>'; }
+function esc(s)  {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function srcBadge(src) {
+  if (src === 'hunter')
+    return `<span class="src-badge sb-h"><div class="bdot h-dot"></div>Hunter</span>`;
+  return `<span class="src-badge sb-a"><div class="bdot a-dot"></div>Apollo</span>`;
+}
+
+function stBadge(st) {
+  if (!st) return `<span class="stbadge stb-unk">—</span>`;
+  const good = ['deliverable','verified'].includes(st);
+  const bad  = ['invalid','undeliverable','bounced','spam'].includes(st);
+  const cls  = good ? 'stb-ok' : bad ? 'stb-bad' : 'stb-unk';
+  return `<span class="stbadge ${cls}">${st}</span>`;
+}
+
+function showLoading() {
+  document.getElementById('tWrap').innerHTML = `<div class="state-block"><div class="spinner"></div><p>Consultando fuentes…</p></div>`;
+  document.getElementById('pag').style.display    = 'none';
+  document.getElementById('resInfo').style.display = 'none';
+}
+
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show t-${type}`;
+  setTimeout(() => t.className = '', 3500);
+}
+
+// Enter en inputs de API key
+document.getElementById('keyH').addEventListener('keydown', e => { if(e.key==='Enter') connectSrc('hunter'); });
+document.getElementById('keyA').addEventListener('keydown', e => { if(e.key==='Enter') connectSrc('apollo'); });
 </script>
 </body>
 </html>
