@@ -429,7 +429,7 @@ async function connectSrc(src) {
       const j = await r.json();
       if (!r.ok || j.errors) throw new Error(j.errors?.[0]?.details || `Error ${r.status}`);
     } else {
-      const r = await fetch('https://api.apollo.io/api/v1/contacts/search', {
+      const r = await fetch('/api/apollo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': key },
         body: JSON.stringify({ per_page: 1, page: 1 }),
@@ -523,7 +523,7 @@ async function fetchApollo(lim) {
   if (em) body.q_keywords = (body.q_keywords ? body.q_keywords + ' ' : '') + em;
 
   try {
-    const r = await fetch('https://api.apollo.io/api/v1/contacts/search', {
+    const r = await fetch('/api/apollo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': S.keys.apollo },
       body: JSON.stringify(body),
